@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Legal AI Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<style>
+/* ===== CHATGPT DARK THEME (GRAY / BLACK) ===== */
+:root {
+  --bg-main: #0d0d0d;          /* Main background */
+  --bg-panel: #171717;        /* Chat background */
+  --bg-user: #2f2f2f;         /* User bubble */
+  --bg-bot: #1f1f1f;          /* Assistant bubble */
+  --text-main: #e5e5e5;
+  --text-muted: #9a9a9a;
+  --border-soft: #262626;
+  --accent: #10a37f;          /* Subtle GPT green */
+}
+
+* {
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+/* ===== APP LAYOUT ===== */
+.container {
+  max-width: 900px;
+  margin: auto;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== HEADER (CENTERED) ===== */
+header {
+  text-align: center;
+  padding: 14px;
+  font-size: 17px;
+  font-weight: 500;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+/* ===== CHAT ===== */
+.chat {
+  flex: 1;
+  padding: 28px 18px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+}
+
+.msg {
+  max-width: 75%;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* User */
+.user {
+  background: var(--bg-user);
+  margin-left: auto;
+}
+
+/* Assistant */
+.assistant {
+  background: var(--bg-bot);
+  border: 1px solid var(--border-soft);
+}
+
+/* Thinking */
+.muted {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ===== INPUT ===== */
+.input-area {
+  display: flex;
+  padding: 14px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-soft);
+}
+
+.input-area input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-main);
+  font-size: 15px;
+}
+
+.input-area button {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 20px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>Legal AI Assistant</header>
+
+<div class="chat" id="chat"></div>
+
+<div class="input-area">
+  <input id="input" placeholder="Message Legal AI…" />
+  <button onclick="send()">➤</button>
+</div>
+
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+let session_id = null;
+
+function addMessage(text, type, muted=false) {
+  const div = document.createElement("div");
+  div.className = `msg ${type}` + (muted ? " muted" : "");
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+async function send() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = "";
+  addMessage(text, "user");
+
+  const thinking = addMessage("Thinking…", "assistant", true);
+
+  try {
+    const res = await fetch("http://localhost:8000/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: session_id,
+        message: text
+      })
+    });
+
+    const data = await res.json();
+    session_id = data.session_id;
+
+    thinking.remove();
+    addMessage(data.reply || "No response received.", "assistant");
+
+  } catch {
+    thinking.textContent = "⚠️ Server not reachable";
+  }
+}
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter") send();
+});
+</script>
+
+</body>
+</html>

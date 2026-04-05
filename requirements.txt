@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sentence-transformers
+faiss-cpu
+pypdf
+requests
+redis
+numpy
+langchain
+langchain-text-splitters
